@@ -44,7 +44,7 @@ function renderFleet(vehicles) {
   fleetGrid.innerHTML = vehicles.map(v => `
     <div class="bg-white border border-zinc-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition flex flex-col">
       <div class="relative h-48 bg-zinc-100">
-        <img src="${v.image_url}" alt="${v.name}" class="w-full h-full object-cover">
+        <img src="${v.image_url}" alt="${v.name}" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80';" class="w-full h-full object-cover">
         <span class="absolute top-3 left-3 bg-zinc-900/85 text-white text-xs font-medium px-2.5 py-1 rounded-full">${v.category}</span>
         <span class="absolute top-3 right-3 ${v.is_available ? 'bg-emerald-600' : 'bg-rose-600'} text-white text-xs font-medium px-2.5 py-1 rounded-full">
           ${v.is_available ? 'Tersedia' : 'Terpesan'}
