@@ -171,6 +171,18 @@ app.patch('/api/admin/vehicles/:id/status', requireAdmin, (req, res) => {
   res.json({ success: true });
 });
 
+// 7b. Hapus unit armada
+app.delete('/api/admin/vehicles/:id', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const active = db.prepare("SELECT id FROM bookings WHERE vehicle_id = ? AND status IN ('pending', 'confirmed')").get(id);
+  if (active) {
+    return res.status(400).json({ error: 'Unit masih memiliki pesanan aktif dan tidak dapat dihapus.' });
+  }
+  db.prepare('DELETE FROM bookings WHERE vehicle_id = ?').run(id);
+  db.prepare('DELETE FROM vehicles WHERE id = ?').run(id);
+  res.json({ success: true });
+});
+
 // 8. Ubah status reservasi
 app.patch('/api/admin/bookings/:id/status', requireAdmin, (req, res) => {
   const { status } = req.body;

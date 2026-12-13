@@ -83,6 +83,11 @@ async function loadDashboard() {
             ${v.status === 'available' ? 'Available' : 'Maintenance'}
           </button>
         </td>
+        <td class="py-3 px-4 text-right">
+          <button onclick="deleteVehicle(${v.id}, '${v.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-50 text-rose-600 hover:bg-rose-100 transition">
+            Hapus
+          </button>
+        </td>
       </tr>
     `).join('');
   }
@@ -103,6 +108,20 @@ window.toggleVehicleStatus = async function(id, status) {
     headers: { 'Content-Type': 'application/json', 'x-admin-password': adminPassword },
     body: JSON.stringify({ status })
   });
+  loadDashboard();
+};
+
+window.deleteVehicle = async function(id, name) {
+  if (!confirm(`Yakin ingin menghapus unit "${name}" secara permanen dari katalog?`)) return;
+  const res = await fetch(`/api/admin/vehicles/${id}`, {
+    method: 'DELETE',
+    headers: { 'x-admin-password': adminPassword }
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    alert(data.error || 'Gagal menghapus unit.');
+    return;
+  }
   loadDashboard();
 };
 
