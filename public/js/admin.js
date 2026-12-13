@@ -1,178 +1,138 @@
-cat << 'EOF' > public/js/admin.js
-let adminToken = sessionStorage.getItem('fleet_admin_token') || '';
+let adminPassword = sessionStorage.getItem('ff_admin_pw') || '';
 
-const formatRupiah = (num) =>
-  new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
+const loginSection = document.getElementById('loginSection');
+const dashboardSection = document.getElementById('dashboardSection');
 
-async function checkAuthAndInit() {
-  if (!adminToken) return;
-  const ok = await loadDashboard();
-  if (ok) {
-    document.getElementById('login-screen').classList.add('hidden');
-    document.getElementById('dashboard-screen').classList.remove('hidden');
-  }
+function formatIDR(num) {
+  return 'Rp ' + Number(num).toLocaleString('id-ID');
 }
 
-document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const pass = document.getElementById('admin-pass-input').value;
-  const errEl = document.getElementById('login-error');
-  errEl.classList.add('hidden');
-
+async function attemptLogin(pw) {
   const res = await fetch('/api/admin/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ password: pass })
+    body: JSON.stringify({ password: pw })
   });
 
   if (!res.ok) {
-    errEl.textContent = 'Password admin salah.';
-    errEl.classList.remove('hidden');
-    return;
+    const err = await res.json().catch(() => ({}));
+    alert(err.error || 'Password admin salah.');
+    sessionStorage.removeItem('ff_admin_pw');
+    return false;
   }
 
-  adminToken = pass;
-  sessionStorage.setItem('fleet_admin_token', pass);
-  document.getElementById('login-screen').classList.add('hidden');
-  document.getElementById('dashboard-screen').classList.remove('hidden');
+  adminPassword = pw;
+  sessionStorage.setItem('ff_admin_pw', pw);
+  loginSection?.classList.add('hidden');
+  dashboardSection?.classList.remove('hidden');
   loadDashboard();
-});
-
-function logoutAdmin() {
-  sessionStorage.removeItem('fleet_admin_token');
-  location.reload();
-}
-
-async function loadDashboard() {
-  const res = await fetch('/api/admin/dashboard', {
-    headers: { 'x-admin-password': adminToken }
-  });
-  if (!res.ok) return false;
-
-  const data = await res.json();
-  document.getElementById('stat-revenue').textContent = formatRupiah(data.stats.total_revenue);
-  document.getElementById('stat-bookings').textContent = `${data.stats.active_bookings} Pesanan`;
-  document.getElementById('stat-units').textContent = `${data.stats.available_units} / ${data.stats.total_units} Siap`;
-
-  renderBookingsTable(data.bookings);
-  renderVehiclesTable(data.vehicles);
   return true;
 }
 
-function renderBookingsTable(bookings) {
-  const tbody = document.getElementById('bookings-table-body');
-  if (bookings.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-zinc-500">Belum ada transaksi reservasi.</td></tr>`;
-    return;
+document.getElementById('loginForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const pw = document.getElementById('adminPasswordInput').value;
+  await attemptLogin(pw);
+});
+
+window.logoutAdmin = function() {
+  sessionStorage.removeItem('ff_admin_pw');
+  location.reload();
+};
+
+async function loadDashboard() {
+  const res = await fetch('/api/admin/dashboard', {
+    headers: { 'x-admin-password': adminPassword }
+  });
+  if (!res.ok) return;
+
+  const { stats, vehicles, bookings } = await res.json();
+
+  document.getElementById('statRevenue').textContent = formatIDR(stats.total_revenue);
+  document.getElementById('statActive').textContent = stats.active_bookings;
+  document.getElementById('statAvailable').textContent = `${stats.available_units} / ${stats.total_units}`;
+
+  const bookingBody = document.getElementById('bookingsTableBody');
+  if (bookingBody) {
+    bookingBody.innerHTML = bookings.map(b => `
+      <tr class="border-b border-zinc-100 text-sm">
+        <td class="py-3 px-4 font-mono font-semibold">${b.booking_code}</td>
+        <td class="py-3 px-4">${b.customer_name}<br><span class="text-xs text-zinc-400">${b.customer_phone}</span></td>
+        <td class="py-3 px-4">${b.vehicle_name}<br><span class="text-xs text-zinc-400">${b.plate_number}</span></td>
+        <td class="py-3 px-4">${b.start_date} s/d ${b.end_date}</td>
+        <td class="py-3 px-4 font-semibold">${formatIDR(b.total_price)}</td>
+        <td class="py-3 px-4">
+          <select onchange="updateBookingStatus(${b.id}, this.value)" class="border border-zinc-200 rounded-lg px-2 py-1 text-xs font-medium">
+            ${['pending', 'confirmed', 'completed', 'cancelled'].map(st => `<option value="${st}" ${b.status === st ? 'selected' : ''}>${st.toUpperCase()}</option>`).join('')}
+          </select>
+        </td>
+      </tr>
+    `).join('');
   }
 
-  tbody.innerHTML = bookings
-    .map((b) => {
-      const badgeColor =
-        b.status === 'confirmed' ? 'bg-emerald-100 text-emerald-800' :
-        b.status === 'completed' ? 'bg-blue-100 text-blue-800' :
-        b.status === 'cancelled' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-800';
-
-      return `
-        <tr>
-          <td class="px-4 py-3 font-mono font-semibold text-xs">${b.booking_code}</td>
-          <td class="px-4 py-3">
-            <div class="font-semibold">${b.customer_name}</div>
-            <div class="text-xs text-zinc-500">${b.customer_phone}</div>
-          </td>
-          <td class="px-4 py-3">
-            <div class="font-medium">${b.vehicle_name}</div>
-            <div class="text-xs text-zinc-500">${b.plate_number} • ${b.with_driver ? 'Dengan Sopir' : 'Lepas Kunci'}</div>
-          </td>
-          <td class="px-4 py-3 text-xs">${b.start_date} s/d ${b.end_date}<br><span class="text-zinc-500">(${b.total_days} hari)</span></td>
-          <td class="px-4 py-3 font-semibold">${formatRupiah(b.total_price)}</td>
-          <td class="px-4 py-3"><span class="text-xs font-bold uppercase px-2 py-0.5 rounded-full ${badgeColor}">${b.status}</span></td>
-          <td class="px-4 py-3">
-            <select onchange="updateBookingStatus(${b.id}, this.value)" class="border border-zinc-300 rounded-md px-2 py-1 text-xs bg-white">
-              <option value="pending" ${b.status === 'pending' ? 'selected' : ''}>Pending</option>
-              <option value="confirmed" ${b.status === 'confirmed' ? 'selected' : ''}>Confirmed</option>
-              <option value="completed" ${b.status === 'completed' ? 'selected' : ''}>Completed</option>
-              <option value="cancelled" ${b.status === 'cancelled' ? 'selected' : ''}>Cancelled</option>
-            </select>
-          </td>
-        </tr>
-      `;
-    })
-    .join('');
+  const fleetBody = document.getElementById('vehiclesTableBody');
+  if (fleetBody) {
+    fleetBody.innerHTML = vehicles.map(v => `
+      <tr class="border-b border-zinc-100 text-sm">
+        <td class="py-3 px-4 font-semibold">${v.name}</td>
+        <td class="py-3 px-4">${v.category}</td>
+        <td class="py-3 px-4 font-mono">${v.plate_number}</td>
+        <td class="py-3 px-4">${formatIDR(v.price_per_day)}</td>
+        <td class="py-3 px-4">
+          <button onclick="toggleVehicleStatus(${v.id}, '${v.status === 'available' ? 'maintenance' : 'available'}')" class="px-2.5 py-1 rounded-full text-xs font-semibold ${v.status === 'available' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">
+            ${v.status === 'available' ? 'Available' : 'Maintenance'}
+          </button>
+        </td>
+      </tr>
+    `).join('');
+  }
 }
 
-function renderVehiclesTable(vehicles) {
-  const tbody = document.getElementById('vehicles-table-body');
-  tbody.innerHTML = vehicles
-    .map((v) => {
-      const isAvail = v.status === 'available';
-      return `
-        <tr>
-          <td class="px-4 py-3">
-            <div class="font-semibold">${v.name}</div>
-            <div class="text-xs text-zinc-500 font-mono">${v.plate_number} • ${v.category}</div>
-          </td>
-          <td class="px-4 py-3 font-medium">${formatRupiah(v.price_per_day)}</td>
-          <td class="px-4 py-3">
-            <span class="text-xs font-bold px-2 py-0.5 rounded-full ${isAvail ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-200 text-zinc-700'}">
-              ${isAvail ? 'Available' : 'Maintenance'}
-            </span>
-          </td>
-          <td class="px-4 py-3">
-            <button onclick="toggleVehicleStatus(${v.id}, '${isAvail ? 'maintenance' : 'available'}')" class="text-xs font-semibold px-2.5 py-1 rounded border border-zinc-300 hover:bg-zinc-100">
-              Set ${isAvail ? 'Maintenance' : 'Available'}
-            </button>
-          </td>
-        </tr>
-      `;
-    })
-    .join('');
-}
-
-async function updateBookingStatus(id, status) {
+window.updateBookingStatus = async function(id, status) {
   await fetch(`/api/admin/bookings/${id}/status`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', 'x-admin-password': adminToken },
+    headers: { 'Content-Type': 'application/json', 'x-admin-password': adminPassword },
     body: JSON.stringify({ status })
   });
   loadDashboard();
-}
+};
 
-async function toggleVehicleStatus(id, newStatus) {
+window.toggleVehicleStatus = async function(id, status) {
   await fetch(`/api/admin/vehicles/${id}/status`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', 'x-admin-password': adminToken },
-    body: JSON.stringify({ status: newStatus })
+    headers: { 'Content-Type': 'application/json', 'x-admin-password': adminPassword },
+    body: JSON.stringify({ status })
   });
   loadDashboard();
-}
+};
 
-document.getElementById('add-vehicle-form').addEventListener('submit', async (e) => {
+document.getElementById('addVehicleForm')?.addEventListener('submit', async (e) => {
   e.preventDefault();
   const payload = {
-    name: document.getElementById('new-v-name').value,
-    category: document.getElementById('new-v-category').value,
-    plate_number: document.getElementById('new-v-plate').value,
-    transmission: document.getElementById('new-v-trans').value,
-    seats: document.getElementById('new-v-seats').value,
-    price_per_day: document.getElementById('new-v-price').value,
-    image_url: document.getElementById('new-v-img').value
+    name: document.getElementById('vName').value,
+    category: document.getElementById('vCategory').value,
+    plate_number: document.getElementById('vPlate').value,
+    transmission: document.getElementById('vTrans').value,
+    seats: document.getElementById('vSeats').value,
+    price_per_day: document.getElementById('vPrice').value,
+    driver_fee_per_day: document.getElementById('vDriverFee').value,
+    image_url: document.getElementById('vImage').value
   };
 
   const res = await fetch('/api/admin/vehicles', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-admin-password': adminToken },
+    headers: { 'Content-Type': 'application/json', 'x-admin-password': adminPassword },
     body: JSON.stringify(payload)
   });
 
   if (res.ok) {
-    document.getElementById('add-vehicle-form').reset();
+    e.target.reset();
     loadDashboard();
   } else {
-    const err = await res.json();
-    alert(err.error || 'Gagal menambah unit.');
+    alert('Gagal menambah armada.');
   }
 });
 
-checkAuthAndInit();
-EOF
+if (adminPassword) {
+  attemptLogin(adminPassword);
+}
