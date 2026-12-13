@@ -171,6 +171,32 @@ app.patch('/api/admin/vehicles/:id/status', requireAdmin, (req, res) => {
   res.json({ success: true });
 });
 
+// 7a. Edit data unit armada
+app.put('/api/admin/vehicles/:id', requireAdmin, (req, res) => {
+  const id = Number(req.params.id);
+  const { name, category, plate_number, transmission, seats, price_per_day, driver_fee_per_day, image_url } = req.body;
+  try {
+    db.prepare(`
+      UPDATE vehicles
+      SET name = ?, category = ?, plate_number = ?, transmission = ?, seats = ?, price_per_day = ?, driver_fee_per_day = ?, image_url = ?
+      WHERE id = ?
+    `).run(
+      name,
+      category,
+      plate_number,
+      transmission,
+      Number(seats),
+      Number(price_per_day),
+      Number(driver_fee_per_day || 150000),
+      image_url || 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80',
+      id
+    );
+    res.json({ success: true });
+  } catch (err) {
+    res.status(400).json({ error: 'Nomor polisi sudah digunakan unit lain atau data tidak valid.' });
+  }
+});
+
 // 7b. Hapus unit armada
 app.delete('/api/admin/vehicles/:id', requireAdmin, (req, res) => {
   const id = Number(req.params.id);

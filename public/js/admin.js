@@ -1,3 +1,6 @@
+let editingVehicleId = null;
+let cachedVehicles = [];
+
 let adminPassword = sessionStorage.getItem('ff_admin_pw') || '';
 
 const loginSection = document.getElementById('loginSection');
@@ -83,7 +86,10 @@ async function loadDashboard() {
             ${v.status === 'available' ? 'Available' : 'Maintenance'}
           </button>
         </td>
-        <td class="py-3 px-4 text-right">
+        <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+          <button onclick="startEditVehicle(${v.id})" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition">
+            Edit
+          </button>
           <button onclick="deleteVehicle(${v.id}, '${v.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-50 text-rose-600 hover:bg-rose-100 transition">
             Hapus
           </button>
