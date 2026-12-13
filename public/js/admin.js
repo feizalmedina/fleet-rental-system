@@ -248,3 +248,8 @@ document.getElementById('addVehicleForm')?.addEventListener('submit', async (e) 
 if (adminPassword) {
   attemptLogin(adminPassword);
 }
+
+window.logoutAdmin = function() {
+  sessionStorage.removeItem("ff_admin_pw");
+  location.reload();
+};

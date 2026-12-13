@@ -2,15 +2,15 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>Admin Panel — FleetFlow</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body class="bg-zinc-50 text-zinc-900 antialiased">
+<body class="bg-zinc-50 text-zinc-900 antialiased overflow-x-hidden">
 
   <!-- Login Screen -->
   <div id="loginSection" class="min-h-screen flex items-center justify-center p-4">
-    <div class="bg-white border border-zinc-200 rounded-2xl max-w-sm w-full p-6 shadow-sm">
+    <div class="bg-white border border-zinc-200 rounded-2xl max-w-sm w-full p-5 sm:p-6 shadow-sm">
       <div class="flex items-center gap-2.5 mb-5">
         <span class="w-9 h-9 rounded-xl bg-zinc-900 text-white font-bold text-sm flex items-center justify-center">FF</span>
         <div>
@@ -22,9 +22,9 @@
       <form id="loginForm" class="space-y-4">
         <div>
           <label class="block text-xs font-semibold text-zinc-600 mb-1.5">Password Admin</label>
-          <input type="password" id="adminPasswordInput" required placeholder="Masukkan password (admin123)" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-zinc-900" />
+          <input type="password" id="adminPasswordInput" required placeholder="Masukkan password" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm min-h-[44px] focus:outline-none focus:border-zinc-900" />
         </div>
-        <button type="submit" class="w-full bg-zinc-900 text-white font-semibold text-sm py-2.5 rounded-xl hover:bg-zinc-800 transition">
+        <button type="submit" class="w-full bg-zinc-900 text-white font-semibold text-sm py-2.5 rounded-xl hover:bg-zinc-800 transition min-h-[44px]">
           Masuk Dashboard
         </button>
         <a href="/" class="block text-center text-xs text-zinc-500 hover:text-zinc-900 pt-1">&larr; Kembali ke Beranda</a>
@@ -34,43 +34,44 @@
 
   <!-- Dashboard Screen -->
   <div id="dashboardSection" class="hidden min-h-screen">
-    <header class="bg-white border-b border-zinc-200">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <span class="w-8 h-8 rounded-lg bg-zinc-900 text-white font-bold text-xs flex items-center justify-center">FF</span>
-          <span class="font-bold text-sm sm:text-base">FleetFlow Operations</span>
+    <header class="bg-white border-b border-zinc-200 sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-3.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-8 h-8 shrink-0 rounded-lg bg-zinc-900 text-white font-bold text-xs flex items-center justify-center">FF</span>
+          <span class="font-bold text-sm sm:text-base truncate">FleetFlow Admin</span>
         </div>
-        <div class="flex items-center gap-3">
-          <a href="/" class="text-xs font-medium text-zinc-600 hover:text-zinc-900">Lihat Website</a>
+        <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+          <a href="/" class="px-2.5 py-1.5 text-xs font-medium border border-zinc-200 rounded-lg text-zinc-700 hover:bg-zinc-100">Website</a>
           <button onclick="logoutAdmin()" class="px-3 py-1.5 text-xs font-semibold bg-zinc-900 text-white rounded-lg hover:bg-zinc-800">Keluar</button>
         </div>
       </div>
     </header>
 
-    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <main class="max-w-6xl mx-auto px-3.5 sm:px-6 py-6 sm:py-8 space-y-6 sm:space-y-8">
       <!-- Stats -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-white border border-zinc-200 rounded-2xl p-5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+        <div class="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-5">
           <span class="text-xs font-medium text-zinc-500">Total Pendapatan Terkonfirmasi</span>
-          <p id="statRevenue" class="text-2xl font-bold mt-1">Rp 0</p>
+          <p id="statRevenue" class="text-xl sm:text-2xl font-bold mt-1">Rp 0</p>
         </div>
-        <div class="bg-white border border-zinc-200 rounded-2xl p-5">
+        <div class="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-5">
           <span class="text-xs font-medium text-zinc-500">Reservasi Aktif</span>
-          <p id="statActive" class="text-2xl font-bold mt-1">0</p>
+          <p id="statActive" class="text-xl sm:text-2xl font-bold mt-1">0</p>
         </div>
-        <div class="bg-white border border-zinc-200 rounded-2xl p-5">
+        <div class="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-5">
           <span class="text-xs font-medium text-zinc-500">Unit Tersedia</span>
-          <p id="statAvailable" class="text-2xl font-bold mt-1">0 / 0</p>
+          <p id="statAvailable" class="text-xl sm:text-2xl font-bold mt-1">0 / 0</p>
         </div>
       </div>
 
       <!-- Bookings Table -->
       <section class="bg-white border border-zinc-200 rounded-2xl overflow-hidden">
-        <div class="p-5 border-b border-zinc-200">
-          <h2 class="font-bold text-base">Daftar Reservasi Masuk</h2>
+        <div class="p-4 sm:p-5 border-b border-zinc-200 flex items-center justify-between">
+          <h2 class="font-bold text-sm sm:text-base">Daftar Reservasi Masuk</h2>
+          <span class="text-[11px] text-zinc-400 sm:hidden">Geser tabel &rarr;</span>
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
+          <table class="w-full text-left border-collapse whitespace-nowrap">
             <thead>
               <tr class="bg-zinc-50 border-b border-zinc-200 text-xs text-zinc-500 uppercase">
                 <th class="py-3 px-4">Kode</th>
@@ -88,31 +89,32 @@
 
       <!-- Add Vehicle & Fleet Table -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <section class="bg-white border border-zinc-200 rounded-2xl p-5">
-          <h2 class="font-bold text-base mb-4">Tambah Unit Armada</h2>
+        <section class="bg-white border border-zinc-200 rounded-2xl p-4 sm:p-5">
+          <h2 class="font-bold text-sm sm:text-base mb-4">Tambah / Edit Unit Armada</h2>
           <form id="addVehicleForm" class="space-y-3 text-sm">
-            <input type="text" id="vName" required placeholder="Nama Mobil (cth: Honda Civic RS)" class="w-full border border-zinc-300 rounded-xl px-3 py-2" />
-            <input type="text" id="vCategory" required placeholder="Kategori (cth: Sedan / MPV / SUV)" class="w-full border border-zinc-300 rounded-xl px-3 py-2" />
-            <input type="text" id="vPlate" required placeholder="Plat Nomor (cth: Z 1234 XY)" class="w-full border border-zinc-300 rounded-xl px-3 py-2" />
-            <div class="grid grid-cols-2 gap-2">
-              <input type="text" id="vTrans" required value="Matic" placeholder="Transmisi" class="w-full border border-zinc-300 rounded-xl px-3 py-2" />
-              <input type="number" id="vSeats" required value="5" placeholder="Kursi" class="w-full border border-zinc-300 rounded-xl px-3 py-2" />
+            <input type="text" id="vName" required placeholder="Nama Mobil (cth: Honda Civic RS)" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm min-h-[42px]" />
+            <input type="text" id="vCategory" required placeholder="Kategori (cth: Sedan / MPV / SUV)" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm min-h-[42px]" />
+            <input type="text" id="vPlate" required placeholder="Plat Nomor (cth: Z 1234 XY)" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm min-h-[42px]" />
+            <div class="grid grid-cols-2 gap-2.5">
+              <input type="text" id="vTrans" required value="Matic" placeholder="Transmisi" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm min-h-[42px]" />
+              <input type="number" id="vSeats" required value="5" placeholder="Kursi" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm min-h-[42px]" />
             </div>
-            <div class="grid grid-cols-2 gap-2">
-              <input type="number" id="vPrice" required placeholder="Harga/Hari" class="w-full border border-zinc-300 rounded-xl px-3 py-2" />
-              <input type="number" id="vDriverFee" required value="150000" placeholder="Sopir/Hari" class="w-full border border-zinc-300 rounded-xl px-3 py-2" />
+            <div class="grid grid-cols-2 gap-2.5">
+              <input type="number" id="vPrice" required placeholder="Harga/Hari" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm min-h-[42px]" />
+              <input type="number" id="vDriverFee" required value="150000" placeholder="Sopir/Hari" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm min-h-[42px]" />
             </div>
-            <input type="url" id="vImage" placeholder="URL Foto (opsional)" class="w-full border border-zinc-300 rounded-xl px-3 py-2" />
-            <button type="submit" class="w-full bg-zinc-900 text-white font-semibold py-2.5 rounded-xl hover:bg-zinc-800">Simpan Unit</button>
+            <input type="url" id="vImage" placeholder="URL Foto (opsional)" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm min-h-[42px]" />
+            <button type="submit" class="w-full bg-zinc-900 text-white font-semibold py-2.5 rounded-xl hover:bg-zinc-800 min-h-[44px]">Simpan Unit Armada</button>
           </form>
         </section>
 
         <section class="lg:col-span-2 bg-white border border-zinc-200 rounded-2xl overflow-hidden">
-          <div class="p-5 border-b border-zinc-200">
-            <h2 class="font-bold text-base">Manajemen Unit Armada</h2>
+          <div class="p-4 sm:p-5 border-b border-zinc-200 flex items-center justify-between">
+            <h2 class="font-bold text-sm sm:text-base">Manajemen Unit Armada</h2>
+            <span class="text-[11px] text-zinc-400 sm:hidden">Geser tabel &rarr;</span>
           </div>
           <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
+            <table class="w-full text-left border-collapse whitespace-nowrap">
               <thead>
                 <tr class="bg-zinc-50 border-b border-zinc-200 text-xs text-zinc-500 uppercase">
                   <th class="py-3 px-4">Armada</th>
