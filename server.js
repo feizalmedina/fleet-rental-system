@@ -1,7 +1,6 @@
 require('dotenv').config();
 const express = require('express');
 const path = require('path');
-const crypto = require('crypto');
 const { db, checkVehicleOverlap } = require('./database');
 
 const app = express();
@@ -12,117 +11,97 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
 function requireAdmin(req, res, next) {
-  const token = req.headers['x-admin-password'];
-  if (!token || token !== ADMIN_PASSWORD) {
-    return res.status(401).json({ error: 'Akses ditolak. Password admin salah.' });
+  const auth = req.headers['x-admin-password'] || req.headers.authorization?.replace('Bearer ', '');
+  if (auth !== ADMIN_PASSWORD) {
+    return res.status(401).json({ error: 'Password admin salah.' });
   }
   next();
 }
 
-function calculateDays(startStr, endStr) {
-  const start = new Date(startStr + 'T00:00:00');
-  const end = new Date(endStr + 'T00:00:00');
-  if (isNaN(start) || isNaN(end) || end < start) return null;
-  return Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
-}
-
+// 1. Cek katalog & ketersediaan armada berdasarkan tanggal/kategori
 app.get('/api/vehicles', (req, res) => {
   const { start_date, end_date, category } = req.query;
-  let query = 'SELECT * FROM vehicles';
-  const params = [];
+  let query = 'SELECT * FROM vehicles WHERE status != ?';
+  const params = ['maintenance'];
 
-  if (category && category !== 'ALL') {
-    query += ' WHERE category = ?';
+  if (category && category !== 'all' && category !== 'Semua Kategori') {
+    query += ' AND category = ?';
     params.push(category);
   }
-  query += ' ORDER BY id ASC';
 
   const vehicles = db.prepare(query).all(...params);
-  const enriched = vehicles.map((v) => {
-    let isAvailableForDates = v.status === 'available';
-    let conflictInfo = null;
 
-    if (v.status === 'available' && start_date && end_date) {
+  const result = vehicles.map((v) => {
+    let is_available = v.status === 'available';
+    if (is_available && start_date && end_date) {
       const conflict = checkVehicleOverlap(v.id, start_date, end_date);
-      if (conflict) {
-        isAvailableForDates = false;
-        conflictInfo = { start_date: conflict.start_date, end_date: conflict.end_date };
-      }
+      if (conflict) is_available = false;
     }
-    return { ...v, is_available_for_dates: isAvailableForDates, conflict_info: conflictInfo };
+    return { ...v, is_available };
   });
 
-  res.json(enriched);
+  res.json(result);
 });
 
+// 2. Buat reservasi baru (Transaksi Atomik Anti-Bentrok)
 app.post('/api/bookings', (req, res) => {
   const { vehicle_id, customer_name, customer_phone, start_date, end_date, with_driver } = req.body;
+
   if (!vehicle_id || !customer_name || !customer_phone || !start_date || !end_date) {
-    return res.status(400).json({ error: 'Semua kolom wajib diisi.' });
+    return res.status(400).json({ error: 'Semua data wajib diisi.' });
   }
 
-  const totalDays = calculateDays(start_date, end_date);
-  if (!totalDays) {
-    return res.status(400).json({ error: 'Rentang tanggal tidak valid.' });
+  const start = new Date(start_date);
+  const end = new Date(end_date);
+  if (end < start) {
+    return res.status(400).json({ error: 'Tanggal selesai tidak boleh sebelum tanggal mulai.' });
   }
+
+  const totalDays = Math.floor((end - start) / (1000 * 60 * 60 * 24)) + 1;
 
   try {
-    const createAtomicBooking = db.transaction(() => {
+    const bookingData = db.transaction(() => {
       const vehicle = db.prepare('SELECT * FROM vehicles WHERE id = ?').get(vehicle_id);
-      if (!vehicle) {
-        const err = new Error('Armada tidak ditemukan.');
-        err.status = 404;
-        throw err;
-      }
-      if (vehicle.status !== 'available') {
-        const err = new Error('Unit sedang dalam perawatan (maintenance).');
-        err.status = 409;
-        throw err;
+      if (!vehicle || vehicle.status !== 'available') {
+        throw new Error('Armada tidak tersedia.');
       }
 
-      const overlap = checkVehicleOverlap(vehicle_id, start_date, end_date);
-      if (overlap) {
-        const err = new Error(`Unit sudah dipesan pada tanggal ${overlap.start_date} s/d ${overlap.end_date}.`);
-        err.status = 409;
-        throw err;
+      const conflict = checkVehicleOverlap(vehicle_id, start_date, end_date);
+      if (conflict) {
+        throw new Error(`Unit sudah dipesan pada rentang tanggal tersebut (${conflict.start_date} s/d ${conflict.end_date}).`);
       }
 
-      const driverFlag = with_driver ? 1 : 0;
-      const dailyRate = vehicle.price_per_day + (driverFlag ? vehicle.driver_fee_per_day : 0);
-      const totalPrice = dailyRate * totalDays;
-
-      const datePrefix = start_date.replace(/-/g, '').slice(0, 6);
-      const randomHex = crypto.randomBytes(2).toString('hex').toUpperCase();
-      const bookingCode = `RNT-${datePrefix}-${randomHex}`;
+      const driverFee = with_driver ? vehicle.driver_fee_per_day : 0;
+      const totalPrice = (vehicle.price_per_day + driverFee) * totalDays;
+      const bookingCode = 'FF-' + Math.random().toString(36).substring(2, 8).toUpperCase();
 
       const info = db.prepare(`
         INSERT INTO bookings (booking_code, vehicle_id, customer_name, customer_phone, start_date, end_date, with_driver, total_days, total_price, status)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
-      `).run(bookingCode, vehicle_id, customer_name.trim(), customer_phone.trim(), start_date, end_date, driverFlag, totalDays, totalPrice);
+      `).run(bookingCode, vehicle_id, customer_name, customer_phone, start_date, end_date, with_driver ? 1 : 0, totalDays, totalPrice);
 
       return db.prepare(`
-        SELECT b.*, v.name AS vehicle_name, v.plate_number, v.category, v.transmission
+        SELECT b.*, v.name AS vehicle_name, v.category, v.plate_number, v.transmission
         FROM bookings b
         JOIN vehicles v ON b.vehicle_id = v.id
         WHERE b.id = ?
       `).get(info.lastInsertRowid);
-    });
+    })();
 
-    const newBooking = createAtomicBooking();
-    res.status(201).json({ message: 'Reservasi berhasil dibuat!', booking: newBooking });
+    res.status(201).json(bookingData);
   } catch (err) {
-    res.status(err.status || 500).json({ error: err.message || 'Terjadi kesalahan pada server.' });
+    res.status(409).json({ error: err.message });
   }
 });
 
+// 3. Cek detail booking berdasarkan kode
 app.get('/api/bookings/:code', (req, res) => {
-  const code = req.params.code.trim().toUpperCase();
   const booking = db.prepare(`
-    SELECT b.*, v.name AS vehicle_name, v.plate_number, v.category, v.transmission, v.image_url
+    SELECT b.*, v.name AS vehicle_name, v.category, v.plate_number, v.transmission
     FROM bookings b
     JOIN vehicles v ON b.vehicle_id = v.id
-    WHERE b.booking_code = ?
-  `).get(code);
+    WHERE UPPER(b.booking_code) = UPPER(?)
+  `).get(req.params.code.trim());
 
   if (!booking) {
     return res.status(404).json({ error: 'Kode booking tidak ditemukan.' });
@@ -130,13 +109,18 @@ app.get('/api/bookings/:code', (req, res) => {
   res.json(booking);
 });
 
+// 4. Verifikasi login admin
 app.post('/api/admin/login', (req, res) => {
-  if (req.body.password === ADMIN_PASSWORD) return res.json({ success: true });
-  res.status(401).json({ error: 'Password admin salah.' });
+  const { password } = req.body;
+  if (password !== ADMIN_PASSWORD) {
+    return res.status(401).json({ error: 'Password admin salah.' });
+  }
+  res.json({ success: true });
 });
 
+// 5. Dashboard & data admin
 app.get('/api/admin/dashboard', requireAdmin, (req, res) => {
-  const vehicles = db.prepare('SELECT * FROM vehicles ORDER BY id ASC').all();
+  const vehicles = db.prepare('SELECT * FROM vehicles ORDER BY id DESC').all();
   const bookings = db.prepare(`
     SELECT b.*, v.name AS vehicle_name, v.plate_number
     FROM bookings b
@@ -145,14 +129,17 @@ app.get('/api/admin/dashboard', requireAdmin, (req, res) => {
   `).all();
 
   const totalRevenue = bookings
-    .filter((b) => b.status === 'confirmed' || b.status === 'completed')
+    .filter((b) => ['confirmed', 'completed'].includes(b.status))
     .reduce((sum, b) => sum + b.total_price, 0);
+
+  const activeBookings = bookings.filter((b) => ['pending', 'confirmed'].includes(b.status)).length;
+  const availableUnits = vehicles.filter((v) => v.status === 'available').length;
 
   res.json({
     stats: {
       total_revenue: totalRevenue,
-      active_bookings: bookings.filter((b) => b.status === 'pending' || b.status === 'confirmed').length,
-      available_units: vehicles.filter((v) => v.status === 'available').length,
+      active_bookings: activeBookings,
+      available_units: availableUnits,
       total_units: vehicles.length
     },
     vehicles,
@@ -160,43 +147,36 @@ app.get('/api/admin/dashboard', requireAdmin, (req, res) => {
   });
 });
 
+// 6. Tambah unit armada baru
 app.post('/api/admin/vehicles', requireAdmin, (req, res) => {
   const { name, category, plate_number, transmission, seats, price_per_day, driver_fee_per_day, image_url } = req.body;
-  if (!name || !category || !plate_number || !price_per_day) {
-    return res.status(400).json({ error: 'Nama, kategori, plat nomor, dan harga wajib diisi.' });
-  }
-
   try {
     const info = db.prepare(`
       INSERT INTO vehicles (name, category, plate_number, transmission, seats, price_per_day, driver_fee_per_day, status, image_url)
       VALUES (?, ?, ?, ?, ?, ?, ?, 'available', ?)
-    `).run(
-      name.trim(),
-      category.trim(),
-      plate_number.trim().toUpperCase(),
-      transmission || 'Matic',
-      Number(seats) || 5,
-      Number(price_per_day),
-      Number(driver_fee_per_day) || 150000,
-      image_url?.trim() || 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80'
-    );
-    res.status(201).json(db.prepare('SELECT * FROM vehicles WHERE id = ?').get(info.lastInsertRowid));
+    `).run(name, category, plate_number, transmission, Number(seats), Number(price_per_day), Number(driver_fee_per_day || 150000), image_url || 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80');
+    res.status(201).json({ id: info.lastInsertRowid });
   } catch (err) {
-    if (err.message.includes('UNIQUE')) return res.status(409).json({ error: 'Nomor plat sudah terdaftar.' });
-    res.status(500).json({ error: 'Gagal menambahkan armada.' });
+    res.status(400).json({ error: 'Nomor polisi sudah terdaftar atau data tidak valid.' });
   }
 });
 
+// 7. Ubah status unit armada
 app.patch('/api/admin/vehicles/:id/status', requireAdmin, (req, res) => {
   const { status } = req.body;
-  if (!['available', 'maintenance'].includes(status)) return res.status(400).json({ error: 'Status tidak valid.' });
+  if (!['available', 'maintenance'].includes(status)) {
+    return res.status(400).json({ error: 'Status unit tidak valid.' });
+  }
   db.prepare('UPDATE vehicles SET status = ? WHERE id = ?').run(status, req.params.id);
   res.json({ success: true });
 });
 
+// 8. Ubah status reservasi
 app.patch('/api/admin/bookings/:id/status', requireAdmin, (req, res) => {
   const { status } = req.body;
-  if (!['pending', 'confirmed', 'completed', 'cancelled'].includes(status)) return res.status(400).json({ error: 'Status tidak valid.' });
+  if (!['pending', 'confirmed', 'completed', 'cancelled'].includes(status)) {
+    return res.status(400).json({ error: 'Status reservasi tidak valid.' });
+  }
   db.prepare('UPDATE bookings SET status = ? WHERE id = ?').run(status, req.params.id);
   res.json({ success: true });
 });
