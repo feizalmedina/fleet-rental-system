@@ -1,0 +1,150 @@
+cat << 'EOF' > public/admin.html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — FleetFlow</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-zinc-50 text-zinc-900 antialiased">
+  <!-- Login Gate -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white border border-zinc-200 rounded-2xl max-w-sm w-full p-6 shadow-lg">
+      <div class="mb-5">
+        <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Restricted Area</span>
+        <h1 class="text-xl font-bold">FleetFlow Admin</h1>
+        <p class="text-xs text-zinc-500 mt-1">Default demo password: <code class="bg-zinc-100 px-1.5 py-0.5 rounded font-mono">admin123</code></p>
+      </div>
+      <form id="admin-login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1">Password Admin</label>
+          <input type="password" id="admin-pass-input" required placeholder="Masukkan password..." class="w-full border border-zinc-300 rounded-lg px-3 py-2.5 text-sm" />
+        </div>
+        <p id="login-error" class="text-xs text-red-600 hidden"></p>
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-zinc-900 text-white text-sm font-semibold hover:bg-zinc-800">
+          Masuk Dashboard
+        </button>
+        <a href="/" class="block text-center text-xs text-zinc-500 hover:text-zinc-900 pt-1">← Kembali ke Halaman Pelanggan</a>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dashboard Content -->
+  <div id="dashboard-screen" class="hidden">
+    <header class="bg-white border-b border-zinc-200 sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 bg-zinc-900 text-white rounded-lg flex items-center justify-center font-bold text-sm">FF</div>
+          <h1 class="font-bold text-lg">FleetFlow <span class="text-xs font-normal text-zinc-500">Operations</span></h1>
+        </div>
+        <div class="flex items-center gap-3 text-sm">
+          <a href="/" class="px-3 py-1.5 rounded-lg border border-zinc-300 hover:bg-zinc-100 font-medium">Lihat Web</a>
+          <button onclick="logoutAdmin()" class="px-3 py-1.5 rounded-lg bg-zinc-900 text-white hover:bg-zinc-800 font-medium">Keluar</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-8 space-y-8">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white border border-zinc-200 p-5 rounded-2xl">
+          <p class="text-xs font-semibold text-zinc-500 uppercase">Total Pendapatan Terkonfirmasi</p>
+          <p id="stat-revenue" class="text-2xl font-bold mt-1">Rp 0</p>
+        </div>
+        <div class="bg-white border border-zinc-200 p-5 rounded-2xl">
+          <p class="text-xs font-semibold text-zinc-500 uppercase">Reservasi Aktif</p>
+          <p id="stat-bookings" class="text-2xl font-bold mt-1">0</p>
+        </div>
+        <div class="bg-white border border-zinc-200 p-5 rounded-2xl">
+          <p class="text-xs font-semibold text-zinc-500 uppercase">Kesiapan Armada</p>
+          <p id="stat-units" class="text-2xl font-bold mt-1">0 / 0 Unit</p>
+        </div>
+      </div>
+
+      <!-- Tabel Daftar Reservasi -->
+      <section class="bg-white border border-zinc-200 rounded-2xl overflow-hidden">
+        <div class="p-5 border-b border-zinc-200 flex items-center justify-between">
+          <div>
+            <h2 class="font-bold text-lg">Manajemen Reservasi Pelanggan</h2>
+            <p class="text-xs text-zinc-500">Konfirmasi atau selesaikan pesanan untuk memperbarui status jadwal unit</p>
+          </div>
+          <button onclick="loadDashboard()" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-zinc-300 hover:bg-zinc-100">Refresh</button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-zinc-50 border-b border-zinc-200 text-xs uppercase text-zinc-500">
+              <tr>
+                <th class="px-4 py-3">Kode</th>
+                <th class="px-4 py-3">Pelanggan</th>
+                <th class="px-4 py-3">Armada</th>
+                <th class="px-4 py-3">Jadwal</th>
+                <th class="px-4 py-3">Total</th>
+                <th class="px-4 py-3">Status</th>
+                <th class="px-4 py-3">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="bookings-table-body" class="divide-y divide-zinc-200"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Manajemen Armada & Tambah Unit -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 bg-white border border-zinc-200 rounded-2xl overflow-hidden">
+          <div class="p-5 border-b border-zinc-200">
+            <h2 class="font-bold text-lg">Status Armada</h2>
+            <p class="text-xs text-zinc-500">Ubah unit ke mode Maintenance untuk menghentikan pemesanan sementara</p>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-zinc-50 border-b border-zinc-200 text-xs uppercase text-zinc-500">
+                <tr>
+                  <th class="px-4 py-3">Unit & Plat</th>
+                  <th class="px-4 py-3">Tarif/Hari</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3">Kontrol</th>
+                </tr>
+              </thead>
+              <tbody id="vehicles-table-body" class="divide-y divide-zinc-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white border border-zinc-200 rounded-2xl p-5">
+          <h2 class="font-bold text-lg mb-1">Tambah Armada Baru</h2>
+          <p class="text-xs text-zinc-500 mb-4">Unit baru otomatis tampil di katalog pelanggan</p>
+          <form id="add-vehicle-form" class="space-y-3 text-sm">
+            <input type="text" id="new-v-name" required placeholder="Nama Mobil (cth: Honda HR-V SE)" class="w-full border border-zinc-300 rounded-lg px-3 py-2" />
+            <div class="grid grid-cols-2 gap-2">
+              <select id="new-v-category" class="border border-zinc-300 rounded-lg px-3 py-2 bg-white">
+                <option value="City Car">City Car</option>
+                <option value="MPV">MPV</option>
+                <option value="MPV Premium">MPV Premium</option>
+                <option value="Compact SUV">Compact SUV</option>
+                <option value="SUV">SUV</option>
+              </select>
+              <input type="text" id="new-v-plate" required placeholder="Plat (Z 1234 XX)" class="border border-zinc-300 rounded-lg px-3 py-2 uppercase" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <select id="new-v-trans" class="border border-zinc-300 rounded-lg px-3 py-2 bg-white">
+                <option value="Matic">Matic</option>
+                <option value="Manual">Manual</option>
+              </select>
+              <input type="number" id="new-v-seats" required value="5" min="2" max="15" placeholder="Kursi" class="border border-zinc-300 rounded-lg px-3 py-2" />
+            </div>
+            <input type="number" id="new-v-price" required placeholder="Harga Sewa / Hari (Rp)" class="w-full border border-zinc-300 rounded-lg px-3 py-2" />
+            <input type="url" id="new-v-img" placeholder="URL Gambar (Opsional)" class="w-full border border-zinc-300 rounded-lg px-3 py-2" />
+            <button type="submit" class="w-full py-2.5 rounded-lg bg-zinc-900 text-white font-semibold hover:bg-zinc-800">
+              + Simpan Armada
+            </button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>
+EOF

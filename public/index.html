@@ -1,0 +1,226 @@
+cat << 'EOF' > public/index.html
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FleetFlow — Real-Time Car Rental & Fleet Booking</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @media print {
+      body * { visibility: hidden; }
+      #receipt-printable, #receipt-printable * { visibility: visible; }
+      #receipt-printable { position: fixed; left: 0; top: 0; width: 100%; padding: 24px; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-zinc-50 text-zinc-900 antialiased">
+  <!-- Navbar -->
+  <header class="bg-white border-b border-zinc-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 bg-zinc-900 text-white rounded-lg flex items-center justify-center font-bold text-sm">FF</div>
+        <div>
+          <h1 class="font-bold text-lg tracking-tight leading-none">FleetFlow</h1>
+          <p class="text-xs text-zinc-500">Real-Time Fleet & Rental System</p>
+        </div>
+      </div>
+      <nav class="flex items-center gap-3 text-sm">
+        <button onclick="openTrackModal()" class="px-3.5 py-2 rounded-lg border border-zinc-300 hover:bg-zinc-100 font-medium transition">
+          Cek Kode Booking
+        </button>
+        <a href="/admin.html" class="px-3.5 py-2 rounded-lg bg-zinc-900 text-white hover:bg-zinc-800 font-medium transition">
+          Admin Panel
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero & Real-Time Availability Search -->
+  <section class="bg-zinc-900 text-white py-12 px-4">
+    <div class="max-w-6xl mx-auto">
+      <div class="max-w-2xl mb-8">
+        <span class="inline-block text-xs uppercase tracking-wider bg-zinc-800 text-zinc-300 px-3 py-1 rounded-full mb-3">
+          Sistem Reservasi Anti-Bentrok
+        </span>
+        <h2 class="text-3xl sm:text-4xl font-bold tracking-tight mb-3">
+          Sewa Armada Transparan, Ketersediaan Real-Time.
+        </h2>
+        <p class="text-zinc-400 text-sm sm:text-base">
+          Pilih tanggal perjalanan untuk mengecek unit yang tersedia secara instan tanpa risiko jadwal ganda.
+        </p>
+      </div>
+
+      <!-- Filter Bar -->
+      <div class="bg-white text-zinc-900 p-4 sm:p-5 rounded-2xl shadow-lg grid grid-cols-1 sm:grid-cols-4 gap-4 items-end">
+        <div>
+          <label class="block text-xs font-semibold text-zinc-600 mb-1.5">Tanggal Mulai</label>
+          <input type="date" id="filter-start" class="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-zinc-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-600 mb-1.5">Tanggal Selesai</label>
+          <input type="date" id="filter-end" class="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-zinc-900" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-zinc-600 mb-1.5">Kategori Unit</label>
+          <select id="filter-category" class="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:border-zinc-900">
+            <option value="ALL">Semua Kategori</option>
+            <option value="City Car">City Car</option>
+            <option value="MPV">MPV</option>
+            <option value="MPV Premium">MPV Premium</option>
+            <option value="Compact SUV">Compact SUV</option>
+            <option value="SUV">SUV</option>
+          </select>
+        </div>
+        <button onclick="loadVehicles()" class="w-full bg-zinc-900 hover:bg-zinc-800 text-white font-semibold py-2.5 px-4 rounded-lg text-sm transition">
+          Cek Ketersediaan
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Katalog Armada -->
+  <main class="max-w-6xl mx-auto px-4 py-10">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+      <div>
+        <h3 class="text-xl font-bold">Daftar Armada</h3>
+        <p id="date-summary" class="text-sm text-zinc-500">Menampilkan semua unit dalam sistem</p>
+      </div>
+      <span id="unit-counter" class="text-xs font-medium bg-zinc-200 text-zinc-700 px-3 py-1 rounded-full">0 Unit</span>
+    </div>
+
+    <div id="vehicles-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <!-- Diisi via app.js -->
+    </div>
+  </main>
+
+  <!-- Modal Form Booking -->
+  <div id="booking-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-start justify-between border-b border-zinc-200 pb-4 mb-4">
+        <div>
+          <span class="text-xs font-semibold text-zinc-500 uppercase">Formulir Reservasi</span>
+          <h4 id="modal-vehicle-name" class="text-lg font-bold">Nama Mobil</h4>
+          <p id="modal-vehicle-meta" class="text-xs text-zinc-500">Plat • Kategori</p>
+        </div>
+        <button onclick="closeBookingModal()" class="text-zinc-400 hover:text-zinc-900 text-xl font-bold">&times;</button>
+      </div>
+
+      <form id="booking-form" class="space-y-4">
+        <input type="hidden" id="book-vehicle-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1">Tanggal Mulai</label>
+            <input type="date" id="book-start" required onchange="recalculateTotal()" class="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-zinc-700 mb-1">Tanggal Selesai</label>
+            <input type="date" id="book-end" required onchange="recalculateTotal()" class="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1">Nama Lengkap Penyewa</label>
+          <input type="text" id="book-name" required placeholder="Contoh: Feizal Medina" class="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-zinc-700 mb-1">Nomor WhatsApp / HP</label>
+          <input type="tel" id="book-phone" required placeholder="0812xxxxxxxx" class="w-full border border-zinc-300 rounded-lg px-3 py-2 text-sm" />
+        </div>
+
+        <div class="flex items-center justify-between p-3 bg-zinc-50 border border-zinc-200 rounded-xl">
+          <div>
+            <p class="text-sm font-semibold">Tambah Layanan Sopir</p>
+            <p id="modal-driver-fee-label" class="text-xs text-zinc-500">+Rp 150.000 / hari</p>
+          </div>
+          <input type="checkbox" id="book-driver" onchange="recalculateTotal()" class="w-5 h-5 accent-zinc-900 cursor-pointer" />
+        </div>
+
+        <!-- Ringkasan Biaya -->
+        <div class="bg-zinc-900 text-white p-4 rounded-xl space-y-1.5 text-sm">
+          <div class="flex justify-between text-zinc-400">
+            <span>Durasi Sewa</span>
+            <span id="calc-days">1 Hari</span>
+          </div>
+          <div class="flex justify-between text-zinc-400">
+            <span>Tarif Harian</span>
+            <span id="calc-daily">Rp 0</span>
+          </div>
+          <div class="flex justify-between font-bold text-base pt-2 border-t border-zinc-700">
+            <span>Total Estimasi</span>
+            <span id="calc-total">Rp 0</span>
+          </div>
+        </div>
+
+        <p id="booking-error" class="text-xs text-red-600 font-medium hidden"></p>
+
+        <div class="flex gap-3 pt-2">
+          <button type="button" onclick="closeBookingModal()" class="w-1/3 py-2.5 rounded-lg border border-zinc-300 text-sm font-semibold hover:bg-zinc-100">
+            Batal
+          </button>
+          <button type="submit" class="w-2/3 py-2.5 rounded-lg bg-zinc-900 text-white text-sm font-semibold hover:bg-zinc-800">
+            Konfirmasi Booking
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal E-Receipt & Cek Booking -->
+  <div id="receipt-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+    <div id="receipt-printable" class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-zinc-200 pb-3 mb-4">
+        <div>
+          <span class="text-xs font-bold tracking-wider uppercase text-zinc-500">Bukti Reservasi Digital</span>
+          <h4 id="rec-code" class="text-xl font-mono font-bold">RNT-000000-XXXX</h4>
+        </div>
+        <span id="rec-status" class="text-xs font-bold uppercase px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">PENDING</span>
+      </div>
+
+      <div class="space-y-2.5 text-sm mb-6">
+        <div class="flex justify-between"><span class="text-zinc-500">Unit Armada</span><span id="rec-vehicle" class="font-semibold text-right">-</span></div>
+        <div class="flex justify-between"><span class="text-zinc-500">Nomor Plat</span><span id="rec-plate" class="font-mono font-semibold">-</span></div>
+        <div class="flex justify-between"><span class="text-zinc-500">Penyewa</span><span id="rec-customer" class="font-semibold">-</span></div>
+        <div class="flex justify-between"><span class="text-zinc-500">Kontak</span><span id="rec-phone">-</span></div>
+        <div class="flex justify-between"><span class="text-zinc-500">Jadwal Sewa</span><span id="rec-dates" class="font-semibold">-</span></div>
+        <div class="flex justify-between"><span class="text-zinc-500">Paket</span><span id="rec-driver">-</span></div>
+        <div class="flex justify-between pt-3 border-t border-zinc-200 text-base font-bold">
+          <span>Total Biaya</span>
+          <span id="rec-total">Rp 0</span>
+        </div>
+      </div>
+
+      <div class="flex gap-2 no-print">
+        <button onclick="window.print()" class="w-1/2 py-2.5 rounded-lg border border-zinc-300 text-sm font-semibold hover:bg-zinc-100">
+          Cetak / Simpan PDF
+        </button>
+        <button onclick="closeReceiptModal()" class="w-1/2 py-2.5 rounded-lg bg-zinc-900 text-white text-sm font-semibold hover:bg-zinc-800">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Input Cek Kode Booking -->
+  <div id="track-modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <h4 class="font-bold text-lg">Lacak Status Booking</h4>
+        <button onclick="closeTrackModal()" class="text-zinc-400 hover:text-zinc-900 text-xl font-bold">&times;</button>
+      </div>
+      <form id="track-form" class="space-y-3">
+        <input type="text" id="track-code-input" required placeholder="Masukkan kode (cth: RNT-202612-A1B2)" class="w-full border border-zinc-300 rounded-lg px-3 py-2.5 text-sm font-mono uppercase" />
+        <p id="track-error" class="text-xs text-red-600 hidden"></p>
+        <button type="submit" class="w-full py-2.5 rounded-lg bg-zinc-900 text-white text-sm font-semibold hover:bg-zinc-800">
+          Cari Pesanan
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>
+EOF
