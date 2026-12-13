@@ -15,7 +15,8 @@ db.exec(`
     price_per_day INTEGER NOT NULL,
     driver_fee_per_day INTEGER NOT NULL DEFAULT 150000,
     status TEXT NOT NULL DEFAULT 'available',
-    image_url TEXT
+    image_url TEXT NOT NULL,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP
   );
 
   CREATE TABLE IF NOT EXISTS bookings (
@@ -34,27 +35,6 @@ db.exec(`
     FOREIGN KEY (vehicle_id) REFERENCES vehicles(id)
   );
 `);
-
-const count = db.prepare('SELECT COUNT(*) AS total FROM vehicles').get().total;
-if (count === 0) {
-  const ins = db.prepare(`
-    INSERT INTO vehicles (name, category, plate_number, transmission, seats, price_per_day, driver_fee_per_day, status, image_url)
-    VALUES (?, ?, ?, ?, ?, ?, ?, 'available', ?)
-  `);
-
-  const fleet = [
-    ['Toyota Avanza Veloz', 'MPV', 'Z 1428 AB', 'Matic', 7, 350000, 150000, 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80'],
-    ['Honda Brio RS', 'City Car', 'Z 1092 CD', 'Matic', 5, 275000, 150000, 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=800&q=80'],
-    ['Toyota Innova Zenix', 'MPV Premium', 'Z 1880 EF', 'Matic', 7, 650000, 200000, 'https://images.unsplash.com/photo-1619767886558-efdc259cde1a?auto=format&fit=crop&w=800&q=80'],
-    ['Mitsubishi Xpander Cross', 'MPV', 'Z 1714 GH', 'Matic', 7, 420000, 150000, 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=800&q=80'],
-    ['Honda HR-V SE', 'Compact SUV', 'Z 1331 IJ', 'Matic', 5, 550000, 175000, 'https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=800&q=80'],
-    ['Toyota Fortuner GR Sport', 'SUV', 'Z 1999 KL', 'Matic', 7, 950000, 250000, 'https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=800&q=80']
-  ];
-
-  db.transaction((rows) => {
-    for (const r of rows) ins.run(...r);
-  })(fleet);
-}
 
 function checkVehicleOverlap(vehicleId, startDate, endDate) {
   return db.prepare(`
