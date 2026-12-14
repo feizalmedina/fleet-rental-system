@@ -1,3 +1,116 @@
+
+const I18N = {
+  id: {
+    nav_check: "Cek Booking",
+    hero_badge: "SISTEM RESERVASI ANTI-BENTROK",
+    hero_title: "Sewa Armada Transparan, Ketersediaan Real-Time.",
+    hero_subtitle: "Pilih tanggal perjalanan untuk mengecek unit yang tersedia secara instan tanpa risiko jadwal ganda.",
+    label_start: "Tanggal Mulai",
+    label_end: "Tanggal Selesai",
+    label_category: "Kategori Unit",
+    opt_all: "Semua Kategori",
+    btn_check_avail: "Cek Ketersediaan",
+    catalog_title: "Daftar Armada",
+    catalog_subtitle: "Menampilkan semua unit dalam sistem",
+    modal_name: "Nama Lengkap Penyewa",
+    ph_name: "Contoh: Feizal Medina",
+    modal_phone: "Nomor WhatsApp",
+    modal_driver: "Tambah Layanan Sopir",
+    modal_estimate: "Estimasi Biaya:",
+    btn_confirm: "Konfirmasi Reservasi",
+    receipt_badge: "Reservasi Berhasil",
+    btn_print: "Cetak PDF",
+    btn_done: "Selesai",
+    lookup_title: "Cek Status Reservasi",
+    ph_lookup: "Masukkan kode (cth: FF-XXXXXX)",
+    btn_search: "Cari",
+    unit_suffix: "Unit",
+    status_avail: "Tersedia",
+    status_booked: "Terpesan",
+    seats_label: "Kursi",
+    start_from: "Mulai dari",
+    per_day: "/hari",
+    btn_book: "Pesan Unit",
+    btn_full: "Penuh",
+    valid_date: "${I18N[currentLang].valid_date}",
+    days_word: "Hari",
+    empty_fleet: "Belum ada armada tersedia untuk kriteria ini."
+  },
+  en: {
+    nav_check: "Check Booking",
+    hero_badge: "ANTI-CONFLICT BOOKING SYSTEM",
+    hero_title: "Transparent Fleet Rental, Real-Time Availability.",
+    hero_subtitle: "Select your travel dates to check available vehicles instantly without double-booking risks.",
+    label_start: "Start Date",
+    label_end: "End Date",
+    label_category: "Vehicle Category",
+    opt_all: "All Categories",
+    btn_check_avail: "Check Availability",
+    catalog_title: "Fleet Catalog",
+    catalog_subtitle: "Showing all vehicles in the system",
+    modal_name: "Customer Full Name",
+    ph_name: "e.g. John Doe",
+    modal_phone: "WhatsApp / Phone Number",
+    modal_driver: "Include Chauffeur Service",
+    modal_estimate: "Estimated Cost:",
+    btn_confirm: "Confirm Reservation",
+    receipt_badge: "Reservation Confirmed",
+    btn_print: "Print PDF",
+    btn_done: "Done",
+    lookup_title: "Check Reservation Status",
+    ph_lookup: "Enter code (e.g. FF-XXXXXX)",
+    btn_search: "Search",
+    unit_suffix: "Units",
+    status_avail: "Available",
+    status_booked: "Booked",
+    seats_label: "Seats",
+    start_from: "Starting from",
+    per_day: "/day",
+    btn_book: "Book Unit",
+    btn_full: "Booked",
+    valid_date: "Select valid dates",
+    days_word: "Days",
+    empty_fleet: "No vehicles available for the selected criteria."
+  }
+};
+
+let currentLang = localStorage.getItem("ff_lang") || "id";
+
+window.setLanguage = function(lang) {
+  currentLang = I18N[lang] ? lang : "id";
+  localStorage.setItem("ff_lang", currentLang);
+  const dict = I18N[currentLang];
+
+  document.querySelectorAll("[data-i18n]").forEach(el => {
+    const key = el.getAttribute("data-i18n");
+    if (dict[key]) el.textContent = dict[key];
+  });
+
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
+    const key = el.getAttribute("data-i18n-placeholder");
+    if (dict[key]) el.setAttribute("placeholder", dict[key]);
+  });
+
+  const btnId = document.getElementById("lang-id");
+  const btnEn = document.getElementById("lang-en");
+  if (btnId && btnEn) {
+    if (currentLang === "id") {
+      btnId.className = "px-2 py-1 rounded-lg bg-zinc-900 text-white transition";
+      btnEn.className = "px-2 py-1 rounded-lg text-zinc-600 hover:text-zinc-900 transition";
+    } else {
+      btnEn.className = "px-2 py-1 rounded-lg bg-zinc-900 text-white transition";
+      btnId.className = "px-2 py-1 rounded-lg text-zinc-600 hover:text-zinc-900 transition";
+    }
+  }
+
+  if (typeof renderVehicles === "function" && Array.isArray(currentVehicles)) {
+    renderVehicles(currentVehicles);
+  }
+  if (typeof updatePriceEstimate === "function") {
+    updatePriceEstimate();
+  }
+};
+
 const fleetGrid = document.getElementById('fleetGrid');
 const unitCount = document.getElementById('unitCount');
 const searchForm = document.getElementById('searchForm');
@@ -33,7 +146,7 @@ async function loadVehicles() {
 }
 
 function renderFleet(vehicles) {
-  if (unitCount) unitCount.textContent = `${vehicles.length} Unit`;
+  if (unitCount) unitCount.textContent = `${vehicles.length} ${I18N[currentLang].unit_suffix}`;
   if (!fleetGrid) return;
 
   if (vehicles.length === 0) {
@@ -47,7 +160,7 @@ function renderFleet(vehicles) {
         <img src="${v.image_url}" alt="${v.name}" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80';" class="w-full h-full object-cover">
         <span class="absolute top-3 left-3 bg-zinc-900/85 text-white text-xs font-medium px-2.5 py-1 rounded-full">${v.category}</span>
         <span class="absolute top-3 right-3 ${v.is_available ? 'bg-emerald-600' : 'bg-rose-600'} text-white text-xs font-medium px-2.5 py-1 rounded-full">
-          ${v.is_available ? 'Tersedia' : 'Terpesan'}
+          ${v.is_available ? I18N[currentLang].status_avail : I18N[currentLang].status_booked}
         </span>
       </div>
       <div class="p-5 flex-1 flex flex-col justify-between">
@@ -56,15 +169,15 @@ function renderFleet(vehicles) {
             <h3 class="font-bold text-lg text-zinc-900">${v.name}</h3>
             <span class="text-xs font-mono bg-zinc-100 text-zinc-600 px-2 py-1 rounded">${v.plate_number}</span>
           </div>
-          <p class="text-sm text-zinc-500 mt-1">${v.transmission} • ${v.seats} Kursi</p>
+          <p class="text-sm text-zinc-500 mt-1">${v.transmission} • ${v.seats} ${I18N[currentLang].seats_label}</p>
         </div>
         <div class="mt-5 pt-4 border-t border-zinc-100 flex items-center justify-between">
           <div>
-            <span class="text-xs text-zinc-400 block">Mulai dari</span>
-            <span class="font-bold text-zinc-900">${formatIDR(v.price_per_day)}</span><span class="text-xs text-zinc-500">/hari</span>
+            <span class="text-xs text-zinc-400 block">${I18N[currentLang].start_from}</span>
+            <span class="font-bold text-zinc-900">${formatIDR(v.price_per_day)}</span><span class="text-xs text-zinc-500">${I18N[currentLang].per_day}</span>
           </div>
           <button onclick="openBookingModal(${v.id})" ${!v.is_available ? 'disabled' : ''} class="px-4 py-2 rounded-xl text-sm font-semibold transition ${v.is_available ? 'bg-zinc-900 text-white hover:bg-zinc-800' : 'bg-zinc-200 text-zinc-400 cursor-not-allowed'}">
-            ${v.is_available ? 'Pesan Unit' : 'Penuh'}
+            ${v.is_available ? I18N[currentLang].btn_book : I18N[currentLang].btn_full}
           </button>
         </div>
       </div>
@@ -103,13 +216,13 @@ function updatePriceEstimate() {
   const summaryEl = document.getElementById('priceSummary');
 
   if (!s || !e || new Date(e) < new Date(s)) {
-    if (summaryEl) summaryEl.textContent = 'Pilih tanggal valid';
+    if (summaryEl) summaryEl.textContent = '${I18N[currentLang].valid_date}';
     return;
   }
 
   const days = Math.floor((new Date(e) - new Date(s)) / (1000 * 60 * 60 * 24)) + 1;
   const daily = selectedVehicle.price_per_day + (withDriver ? selectedVehicle.driver_fee_per_day : 0);
-  if (summaryEl) summaryEl.textContent = `${days} Hari × ${formatIDR(daily)} = ${formatIDR(days * daily)}`;
+  if (summaryEl) summaryEl.textContent = `${days} ${I18N[currentLang].days_word} × ${formatIDR(daily)} = ${formatIDR(days * daily)}`;
 }
 
 ['bookStartDate', 'bookEndDate', 'withDriver'].forEach(id => {
@@ -204,4 +317,4 @@ searchForm?.addEventListener('submit', (e) => {
   loadVehicles();
 });
 
-document.addEventListener('DOMContentLoaded', loadVehicles);
+document.addEventListener('DOMContentLoaded', () => { setLanguage(currentLang); loadVehicles(); });

@@ -19,6 +19,10 @@
         </div>
       </a>
       <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+        <div class="inline-flex items-center rounded-xl border border-zinc-300 p-0.5 text-xs font-semibold bg-zinc-50">
+          <button type="button" id="lang-id" onclick="setLanguage('id')" class="px-2 py-1 rounded-lg bg-zinc-900 text-white transition">IN</button>
+          <button type="button" id="lang-en" onclick="setLanguage('en')" class="px-2 py-1 rounded-lg text-zinc-600 hover:text-zinc-900 transition">ENG</button>
+        </div>
         <button onclick="openLookupModal()" class="px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-medium border border-zinc-300 rounded-xl hover:bg-zinc-100 active:bg-zinc-200 transition">
           Cek Booking
         </button>
@@ -44,17 +48,17 @@
 
       <form id="searchForm" class="mt-6 sm:mt-8 bg-white text-zinc-900 p-4 sm:p-5 rounded-2xl shadow-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 items-end">
         <div>
-          <label class="block text-xs font-semibold text-zinc-500 mb-1.5">Tanggal Mulai</label>
+          <label class="block text-xs font-semibold text-zinc-500 mb-1.5" data-i18n="label_start">Tanggal Mulai</label>
           <input type="date" id="startDate" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm min-h-[44px] focus:outline-none focus:border-zinc-900" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-zinc-500 mb-1.5">Tanggal Selesai</label>
+          <label class="block text-xs font-semibold text-zinc-500 mb-1.5" data-i18n="label_end">Tanggal Selesai</label>
           <input type="date" id="endDate" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm min-h-[44px] focus:outline-none focus:border-zinc-900" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-zinc-500 mb-1.5">Kategori Unit</label>
+          <label class="block text-xs font-semibold text-zinc-500 mb-1.5" data-i18n="label_category">Kategori Unit</label>
           <select id="categoryFilter" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm min-h-[44px] bg-white focus:outline-none focus:border-zinc-900">
-            <option value="all">Semua Kategori</option>
+            <option value="all" data-i18n="opt_all">Semua Kategori</option>
             <option value="City Car">City Car</option>
             <option value="MPV">MPV</option>
             <option value="MPV Premium">MPV Premium</option>
@@ -73,8 +77,8 @@
   <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
     <div class="flex items-center justify-between gap-2 mb-5 sm:mb-6">
       <div>
-        <h2 class="text-lg sm:text-xl font-bold text-zinc-900">Daftar Armada</h2>
-        <p class="text-xs sm:text-sm text-zinc-500">Menampilkan semua unit dalam sistem</p>
+        <h2 class="text-lg sm:text-xl font-bold text-zinc-900" data-i18n="catalog_title">Daftar Armada</h2>
+        <p class="text-xs sm:text-sm text-zinc-500" data-i18n="catalog_subtitle">Menampilkan semua unit dalam sistem</p>
       </div>
       <span id="unitCount" class="shrink-0 text-xs font-semibold bg-zinc-200 text-zinc-800 px-3 py-1.5 rounded-full">0 Unit</span>
     </div>
@@ -95,29 +99,29 @@
 
       <form id="bookingForm" class="space-y-3.5 sm:space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-zinc-600 mb-1">Nama Lengkap Penyewa</label>
-          <input type="text" id="customerName" required placeholder="Contoh: Feizal Medina" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm min-h-[44px]" />
+          <label class="block text-xs font-semibold text-zinc-600 mb-1" data-i18n="modal_name">Nama Lengkap Penyewa</label>
+          <input type="text" id="customerName" required data-i18n-placeholder="ph_name" placeholder="Contoh: Feizal Medina" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm min-h-[44px]" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-zinc-600 mb-1">Nomor WhatsApp</label>
+          <label class="block text-xs font-semibold text-zinc-600 mb-1" data-i18n="modal_phone">Nomor WhatsApp</label>
           <input type="tel" id="customerPhone" required placeholder="0812xxxxxxxx" class="w-full border border-zinc-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm min-h-[44px]" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-zinc-600 mb-1">Tanggal Mulai</label>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1" data-i18n="label_start">Tanggal Mulai</label>
             <input type="date" id="bookStartDate" required class="w-full border border-zinc-300 rounded-xl px-3 py-2.5 text-base sm:text-sm min-h-[44px]" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-zinc-600 mb-1">Tanggal Selesai</label>
+            <label class="block text-xs font-semibold text-zinc-600 mb-1" data-i18n="label_end">Tanggal Selesai</label>
             <input type="date" id="bookEndDate" required class="w-full border border-zinc-300 rounded-xl px-3 py-2.5 text-base sm:text-sm min-h-[44px]" />
           </div>
         </div>
         <label class="flex items-center gap-2.5 text-sm text-zinc-700 cursor-pointer py-1">
           <input type="checkbox" id="withDriver" class="w-4 h-4 rounded border-zinc-300" />
-          <span>Tambah Layanan Sopir</span>
+          <span data-i18n="modal_driver">Tambah Layanan Sopir</span>
         </label>
         <div class="p-3.5 bg-zinc-100 rounded-xl text-xs sm:text-sm font-semibold text-zinc-800 flex flex-wrap justify-between gap-1">
-          <span>Estimasi Biaya:</span>
+          <span data-i18n="modal_estimate">Estimasi Biaya:</span>
           <span id="priceSummary" class="text-zinc-950">-</span>
         </div>
         <button type="submit" class="w-full bg-zinc-900 text-white font-semibold text-sm py-3 rounded-xl hover:bg-zinc-800 active:bg-zinc-700 transition min-h-[46px]">
@@ -131,7 +135,7 @@
   <div id="receiptModal" class="fixed inset-0 bg-black/60 hidden items-end sm:items-center justify-center p-0 sm:p-4 z-50">
     <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-4">
-        <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700">Reservasi Berhasil</span>
+        <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700" data-i18n="receipt_badge">Reservasi Berhasil</span>
         <button onclick="closeReceiptModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-zinc-100 text-zinc-500 hover:text-zinc-900 text-xl leading-none">&times;</button>
       </div>
       <h3 class="font-bold text-lg text-zinc-900 mb-3">E-Receipt FleetFlow</h3>
@@ -151,12 +155,12 @@
   <div id="lookupModal" class="fixed inset-0 bg-black/60 hidden items-end sm:items-center justify-center p-0 sm:p-4 z-50">
     <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center mb-4">
-        <h3 class="font-bold text-lg text-zinc-900">Cek Status Reservasi</h3>
+        <h3 class="font-bold text-lg text-zinc-900" data-i18n="lookup_title">Cek Status Reservasi</h3>
         <button onclick="closeLookupModal()" class="w-8 h-8 flex items-center justify-center rounded-full bg-zinc-100 text-zinc-500 hover:text-zinc-900 text-xl leading-none">&times;</button>
       </div>
       <form id="lookupForm" class="flex flex-col sm:flex-row gap-2">
-        <input type="text" id="lookupCode" required placeholder="Masukkan kode (cth: FF-XXXXXX)" class="flex-1 border border-zinc-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm uppercase min-h-[44px]" />
-        <button type="submit" class="bg-zinc-900 text-white font-semibold text-sm px-5 py-2.5 rounded-xl hover:bg-zinc-800 min-h-[44px]">Cari</button>
+        <input type="text" id="lookupCode" required data-i18n-placeholder="ph_lookup" placeholder="Masukkan kode (cth: FF-XXXXXX)" class="flex-1 border border-zinc-300 rounded-xl px-3.5 py-2.5 text-base sm:text-sm uppercase min-h-[44px]" />
+        <button type="submit" class="bg-zinc-900 text-white font-semibold text-sm px-5 py-2.5 rounded-xl hover:bg-zinc-800 min-h-[44px]" data-i18n="btn_search">Cari</button>
       </form>
       <div id="lookupResult"></div>
     </div>
