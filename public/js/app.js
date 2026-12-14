@@ -150,7 +150,7 @@ function renderFleet(vehicles) {
   if (!fleetGrid) return;
 
   if (vehicles.length === 0) {
-    fleetGrid.innerHTML = `<div class="col-span-full text-center py-12 text-zinc-500">Tidak ada armada yang sesuai filter.</div>`;
+    fleetGrid.innerHTML = `<div class="col-span-full text-center py-12 text-zinc-500">${I18N[currentLang].empty_fleet}</div>`;
     return;
   }
 

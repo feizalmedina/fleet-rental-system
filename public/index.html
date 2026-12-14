@@ -23,9 +23,7 @@
           <button type="button" id="lang-id" onclick="setLanguage('id')" class="px-2 py-1 rounded-lg bg-zinc-900 text-white transition">IN</button>
           <button type="button" id="lang-en" onclick="setLanguage('en')" class="px-2 py-1 rounded-lg text-zinc-600 hover:text-zinc-900 transition">ENG</button>
         </div>
-        <button onclick="openLookupModal()" class="px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-medium border border-zinc-300 rounded-xl hover:bg-zinc-100 active:bg-zinc-200 transition">
-          Cek Booking
-        </button>
+        <button onclick="openLookupModal()" class="px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-medium border border-zinc-300 rounded-xl hover:bg-zinc-100 active:bg-zinc-200 transition" data-i18n="nav_check">Cek Booking</button>
         <a href="/admin.html" class="px-2.5 sm:px-3.5 py-2 text-xs sm:text-sm font-medium bg-zinc-900 text-white rounded-xl hover:bg-zinc-800 active:bg-zinc-700 transition">
           Admin
         </a>
@@ -36,15 +34,9 @@
   <!-- Hero & Filter -->
   <section class="bg-zinc-950 text-white py-10 sm:py-20">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <span class="inline-block text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase px-3 py-1 rounded-full bg-zinc-800 text-zinc-300 mb-3 sm:mb-4">
-        SISTEM RESERVASI ANTI-BENTROK
-      </span>
-      <h1 class="text-2xl sm:text-5xl font-bold tracking-tight max-w-2xl leading-snug sm:leading-tight">
-        Sewa Armada Transparan, Ketersediaan Real-Time.
-      </h1>
-      <p class="text-zinc-400 mt-3 sm:mt-4 max-w-xl text-sm sm:text-base leading-relaxed">
-        Pilih tanggal perjalanan untuk mengecek unit yang tersedia secara instan tanpa risiko jadwal ganda.
-      </p>
+      <span class="inline-block text-[10px] sm:text-[11px] font-semibold tracking-wider uppercase px-3 py-1 rounded-full bg-zinc-800 text-zinc-300 mb-3 sm:mb-4" data-i18n="hero_badge">SISTEM RESERVASI ANTI-BENTROK</span>
+      <h1 class="text-2xl sm:text-5xl font-bold tracking-tight max-w-2xl leading-snug sm:leading-tight" data-i18n="hero_title">Sewa Armada Transparan, Ketersediaan Real-Time.</h1>
+      <p class="text-zinc-400 mt-3 sm:mt-4 max-w-xl text-sm sm:text-base leading-relaxed" data-i18n="hero_subtitle">Pilih tanggal perjalanan untuk mengecek unit yang tersedia secara instan tanpa risiko jadwal ganda.</p>
 
       <form id="searchForm" class="mt-6 sm:mt-8 bg-white text-zinc-900 p-4 sm:p-5 rounded-2xl shadow-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 items-end">
         <div>
@@ -66,9 +58,7 @@
             <option value="SUV">SUV</option>
           </select>
         </div>
-        <button type="submit" class="w-full bg-zinc-900 text-white font-semibold text-sm py-2.5 px-5 rounded-xl hover:bg-zinc-800 active:bg-zinc-700 transition min-h-[44px]">
-          Cek Ketersediaan
-        </button>
+        <button type="submit" class="w-full bg-zinc-900 text-white font-semibold text-sm py-2.5 px-5 rounded-xl hover:bg-zinc-800 active:bg-zinc-700 transition min-h-[44px]" data-i18n="btn_check_avail">Cek Ketersediaan</button>
       </form>
     </div>
   </section>
